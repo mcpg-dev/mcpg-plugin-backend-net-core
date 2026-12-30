@@ -418,6 +418,7 @@ fn async_stream_body(
                         ))
                     }
                     Some(Err(e)) => {
+                        let e = e.without_url();
                         Some((Err(format!("HTTP body read failed: {e}")), State::Finished))
                     }
                     None => {

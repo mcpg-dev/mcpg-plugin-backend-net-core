@@ -21,6 +21,8 @@
 //! - [`retry`] — downstream-error classification + retry-guidance shaping
 //!   (the `downstreamError` envelope slot the gateway reads to set
 //!   `is_error`).
+//! - [`shown`] — the address and the headers of a request as the caller of
+//!   a tool may see them, without any value that can be a secret.
 //!
 //! This crate is a plain library, NOT a loadable plugin: it carries no
 //! `plugin.yaml` and emits no `mcpg_plugin_register` symbol.
@@ -31,4 +33,5 @@ pub mod exec;
 pub mod retry;
 pub mod runtime;
 pub mod safe_dns;
+pub mod shown;
 pub mod types;

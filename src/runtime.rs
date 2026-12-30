@@ -295,12 +295,19 @@ impl NetworkProfileRuntime {
         let resolved_url = self
             .compiled_url
             .resolve_with_credentials(expr_ctx, resolve_cred)
-            .map_err(|e| format!("evaluating URL expression: {e}"))?;
+            .map_err(|e| {
+                log_failed_expression(&expr_ctx.tool_name, backend_name, "url", &e);
+                format!("evaluating URL expression: {e}")
+            })?;
         let mut resolved_headers: BTreeMap<String, String> = BTreeMap::new();
         for (name, expr) in self.compiled_headers.iter() {
             let value = expr
                 .resolve_with_credentials(expr_ctx, resolve_cred)
-                .map_err(|e| format!("evaluating header '{name}' expression: {e}"))?;
+                .map_err(|e| {
+                    let field = format!("header '{name}'");
+                    log_failed_expression(&expr_ctx.tool_name, backend_name, &field, &e);
+                    format!("evaluating {field} expression: {e}")
+                })?;
             mcpg_expr::validate_header_value(name, &value)
                 .map_err(|e| format!("header '{name}': {e}"))?;
             resolved_headers.insert(name.clone(), value);
@@ -354,6 +361,17 @@ impl NetworkProfileRuntime {
             resolved_headers,
         })
     }
+}
+
+/// Tell the operator which expression failed. `reason` is a text of
+/// `mcpg_expr`, which never holds the source or a value.
+pub fn log_failed_expression(
+    tool: &str,
+    profile: &str,
+    field: &str,
+    reason: &dyn std::fmt::Display,
+) {
+    tracing::warn!(tool, profile, field, error = %reason, "an expression of the configuration failed");
 }
 
 /// Build an [`ExprContext`] for one call. Identity claims propagate to

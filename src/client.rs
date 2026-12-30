@@ -20,6 +20,7 @@ use mcpg_plugin_protocol::security::is_private_address;
 use url::Url;
 
 use crate::exec::build_default_headers;
+use crate::shown::shown_host;
 use crate::types::{HttpBackendMethod, HttpRequestProfile};
 
 /// Build a `reqwest::Client` for the given resolved URL + headers
@@ -47,10 +48,13 @@ pub async fn build_http_client(
 
     let pairs: Vec<_> = tokio::net::lookup_host(format!("{host}:{port}"))
         .await
-        .with_context(|| format!("DNS resolution failed for {host}:{port}"))?
+        .with_context(|| format!("DNS resolution failed for {}", shown_host(&url)))?
         .collect();
     if pairs.is_empty() {
-        anyhow::bail!("DNS resolution returned no addresses for {host}");
+        anyhow::bail!(
+            "DNS resolution returned no addresses for {}",
+            shown_host(&url)
+        );
     }
     let resolved = if profile.allow_private_backends {
         pairs[0]
@@ -62,7 +66,7 @@ pub async fn build_http_client(
             .ok_or_else(|| {
                 anyhow::anyhow!(
                     "DNS rebinding guard: host '{}' resolved only to private addresses ({})",
-                    host,
+                    shown_host(&url),
                     pairs
                         .iter()
                         .map(|a| a.ip().to_string())
